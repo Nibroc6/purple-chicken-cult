@@ -175,36 +175,14 @@ describe('LoginPage', () => {
       return undefined;
     });
     renderAt('/login', <LoginPage />);
-    const input = await screen.findByLabelText(i18n.t('auth:login.handleLabel'));
-    expect(input.getAttribute('autocomplete')).toBe('username webauthn');
+    expect(await screen.findByTestId('login-passkey')).toBeTruthy();
+    expect(document.querySelector('input')).toBeNull();
     fireEvent.click(screen.getByTestId('login-passkey'));
     expect(await screen.findByText('home')).toBeTruthy();
     expect(wa.startAuthentication).toHaveBeenCalledWith({ optionsJSON: loginOptions.publicKey, useBrowserAutofill: false });
     const finish = calls.find((c) => c.path === '/auth/login/finish');
     expect(finish?.body).toEqual({ credential: assertion });
     expect(finish?.csrf).toBe('csrf-guest');
-  });
-
-  it('offers passkey autofill when the browser supports it', async () => {
-    wa.autofill = true;
-    let resolveAutofill: (v: unknown) => void = () => undefined;
-    wa.startAuthentication.mockImplementationOnce(
-      () =>
-        new Promise((r) => {
-          resolveAutofill = r;
-        }),
-    );
-    stubAPI(signedOut, (c) => {
-      if (c.path === '/auth/login/begin') return json(200, { options: loginOptions, csrf: 'csrf-guest' });
-      if (c.path === '/auth/login/finish') return json(200, signedIn);
-      return undefined;
-    });
-    renderAt('/login', <LoginPage />);
-    await waitFor(() => {
-      expect(wa.startAuthentication).toHaveBeenCalledWith({ optionsJSON: loginOptions.publicKey, useBrowserAutofill: true });
-    });
-    resolveAutofill(assertion);
-    expect(await screen.findByText('home')).toBeTruthy();
   });
 
   it('shows a failed sign-in and stays on the page', async () => {

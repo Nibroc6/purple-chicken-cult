@@ -56,16 +56,13 @@ test('genesis enrollment, passkey login and step-up with a virtual authenticator
   await page.getByTestId('sign-out').click();
   await expect(page).toHaveURL(`${origin}/`);
   expect((await session(page)).authenticated).toBe(false);
-  // Passkey autofill (conditional mediation): the virtual authenticator answers
-  // the pending request as soon as the login page offers it.
+  // The sign-in page has no field to fill in: one button, and the passkey is
+  // found without a handle (discoverable credential).
   await page.goto(`${origin}/login`);
+  await expect(page.locator('.auth-page input')).toHaveCount(0);
+  await page.getByTestId('login-passkey').click();
   await expect(page).toHaveURL(`${origin}/`);
   expect((await session(page)).me?.handle).toBe('alice');
-
-  // From here on autofill is off, so the login below goes through the button.
-  await page.addInitScript(() => {
-    PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(false);
-  });
 
   // Step-up: after five minutes, adding a passkey asks for a fresh check.
   await world.advance('6m');
@@ -121,8 +118,7 @@ test('genesis enrollment, passkey login and step-up with a virtual authenticator
   await expect(page).toHaveURL(/\/login(\?next=%2Fsettings%2Fpasskeys)?$/);
   expect((await session(page)).authenticated).toBe(false);
 
-  // The remaining passkey signs in through the button (autofill is off).
-  await expect(page.locator('input[autocomplete="username webauthn"]')).toBeVisible();
+  // The remaining passkey signs in through the button.
   await page.getByTestId('login-passkey').click();
   await expect(page).toHaveURL(new RegExp(`^${origin}/(settings/passkeys)?$`));
   expect((await session(page)).me?.handle).toBe('alice');

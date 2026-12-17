@@ -2780,7 +2780,7 @@ outline) for keyboard/screen readers, plus the desktop minimap. Accessibility se
 | Route | Feature dir | Owner | Notes |
 |---|---|---|---|
 | `/` | `features/feed` | P0-W07 | landing (`features/landing`, W12) when logged out |
-| `/login` | `features/auth` | P0-W01 | passkey autofill (`mediation:"conditional"`) |
+| `/login` | `features/auth` | P0-W01 | one passkey button, no handle field (discoverable credentials, empty `allowCredentials`) |
 | `/enroll` (token in `#fragment`) | `features/auth` | P0-W01 | genesis / recovery enrollment; ToS + age attestation (genesis); "remove old passkeys" (recovery); optional second passkey |
 | `/join` | `features/join` | P0-W04 | camera scan → SAS code shown → ToS + age attestation → handle → passkey → optional second passkey |
 | `/invite`, `/invite/people` | `features/invites` | P0-W04 | budget, countdown, rotating QR, SAS confirm; invitee list with probation state |
