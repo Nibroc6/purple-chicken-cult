@@ -6,7 +6,6 @@
 import {
   WebAuthnAbortService,
   browserSupportsWebAuthn,
-  browserSupportsWebAuthnAutofill,
   startAuthentication,
   startRegistration,
   type PublicKeyCredentialCreationOptionsJSON,
@@ -53,15 +52,6 @@ function classify(err: unknown): PasskeyError {
 
 export function passkeysSupported(): boolean {
   return browserSupportsWebAuthn();
-}
-
-// autofillSupported reports whether conditional mediation (passkey autofill) works here.
-export async function autofillSupported(): Promise<boolean> {
-  try {
-    return await browserSupportsWebAuthnAutofill();
-  } catch {
-    return false;
-  }
 }
 
 // getAssertion answers request options with a passkey assertion. With autofill
