@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../app/Loading';
 import { adoptSession, useSession } from '../../app/session';
 import { loginBegin, loginFinish, type SessionView } from './api';
@@ -41,7 +41,7 @@ export default function LoginPage() {
 
   const doneRef = useRef(async (sv: SessionView) => {
     adoptSession(qc, sv);
-    await navigate(next, { replace: true });
+    await navigate(nextPath(new URLSearchParams(window.location.search).get('next')), { replace: true });
   });
 
   useEffect(() => {
@@ -58,7 +58,14 @@ export default function LoginPage() {
       try {
         const options = await begun;
         if (stale()) return;
-        const credential = await getAssertion(options, true);
+        let credential;
+        try {
+          credential = await getAssertion(options, true);
+        } catch {
+          // The background autofill request failing (no passkey offered, or
+          // a browser without one) is not the reader's mistake: stay quiet.
+          return;
+        }
         if (stale()) return;
         await doneRef.current(await loginFinish(credential));
       } catch (e) {
@@ -116,7 +123,12 @@ export default function LoginPage() {
           {t(err.key as 'errors:unknown', err.params)}
         </p>
       ) : null}
-      <p className="muted">{t('login.noAccount')}</p>
+      <div className="auth-join">
+        <p className="muted">{t('login.noAccount')}</p>
+        <Link to="/join" className="button" data-testid="login-join">
+          {t('login.join')}
+        </Link>
+      </div>
     </section>
   );
 }
