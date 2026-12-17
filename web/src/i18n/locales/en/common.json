@@ -63,10 +63,6 @@
     "theme": "Theme",
     "notifications": "Push notifications"
   },
-  "signedOut": {
-    "title": "You're signed out",
-    "signIn": "Sign in"
-  },
   "settingsGroups": {
     "appearance": "Appearance",
     "privacy": "Privacy and safety",

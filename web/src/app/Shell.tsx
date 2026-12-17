@@ -7,10 +7,12 @@
 // secondary links (moreNav) sit at the sidebar's foot, or in a page footer when
 // signed out or in the top-header layout on wide screens. On phones a bottom
 // tab bar (tabNav) keeps the main pages under the thumb, and its last button
-// opens everything else in the drawer.
+// opens everything else in the drawer. Signed out, member pages give way to a
+// sign-in prompt (SignInGate).
 import { Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { SignInGate } from '../features/auth/SignInGate';
 import { Icon } from '../lib/Icon';
 import { loadCollapsed, saveCollapsed } from '../lib/navLayout';
 import { featureSlots } from './featureSlots';
@@ -36,48 +38,6 @@ function subscribeNarrow(onChange: () => void): () => void {
 }
 function isNarrow(): boolean {
   return typeof window.matchMedia !== 'function' || window.matchMedia(narrowQuery).matches;
-}
-
-// publicPaths are the pages a signed-out visitor may open; any other page
-// sends them to sign in, then back (/login?next=…).
-const publicPaths = ['/', '/login', '/enroll', '/join', '/recover', '/about', '/terms', '/sound/check', '/cosign/check', '/media/check'];
-
-export function isPublicPath(path: string): boolean {
-  return publicPaths.includes(path.replace(/\/+$/, '') || '/');
-}
-
-// MemberOnly renders the page, or (signed out, on a members' page) sends the
-// visitor to the sign-in page with the way back.
-function SignedOutNote() {
-  const { t } = useTranslation('common');
-  return (
-    <section className="page" data-testid="signed-out-note">
-      <h1>{t('signedOut.title')}</h1>
-      <p>
-        <NavLink to="/login" className="button primary">
-          {t('signedOut.signIn')}
-        </NavLink>
-      </p>
-    </section>
-  );
-}
-
-// A visitor who was signed in during this visit and has just signed out is
-// not sent anywhere automatically (the page that signed them out navigates;
-// the sign-in page's passkey autofill must not race them straight back in):
-// they see a short note with a sign-in button.
-function MemberOnly() {
-  const session = useSession();
-  const loc = useLocation();
-  const [wasMember, setWasMember] = useState(false);
-  const signedIn = session.data?.authenticated === true;
-  if (signedIn && !wasMember) setWasMember(true);
-  if (session.data && !session.data.authenticated && session.data.kind === 'none' && !isPublicPath(loc.pathname)) {
-    if (wasMember) return <SignedOutNote />;
-    const next = loc.pathname + loc.search;
-    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
-  }
-  return <Outlet />;
 }
 
 export function Shell() {
@@ -189,9 +149,11 @@ export function Shell() {
       ) : null}
       <div className="shell-body" inert={drawerOpen}>
         <main id="main" className="shell-main" ref={main}>
-          <Suspense fallback={<Loading />}>
-            <MemberOnly />
-          </Suspense>
+          <SignInGate>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+          </SignInGate>
         </main>
         <footer className="site-footer" data-testid="site-footer">
           <nav aria-label={t('nav.more')}>
